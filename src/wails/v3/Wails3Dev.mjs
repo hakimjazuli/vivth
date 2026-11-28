@@ -86,31 +86,30 @@ export class Wails3Dev {
 		return Paths.normalize(join(basename(Paths.root), relative(Paths.root, dirname(filePath))));
 	};
 	/**
-	 * Extracts string elements from `EmitterStatic.New([]string{...})`.
+	 * Extracts string elements from all `EmitterStatic.New([]string{...})` calls.
 	 * Returns an empty array if no non-empty string slice is found.
 	 *
 	 * @param {string} content
 	 * @returns {string[]}
 	 */
 	static #extractEmitterStrings = (content) => {
-		const blockMatch = content.match(/EmitterStatic\.New\(\s*\[\s*\]string\s*\{([\s\S]*?)\}\s*\)/);
-		if (!blockMatch) {
-			return [];
-		}
-
-		const inner = blockMatch[1];
-		if (!inner) {
-			return [];
-		}
-		const items = [];
+		const blockPattern = /EmitterStatic\.New\(\s*\[\s*\]string\s*\{([\s\S]*?)\}\s*\)/g;
 		const literalPattern = /"(?:\\.|[^"\\])*"|`[^`]*`/g;
+		const items = [];
 
-		for (const match of inner.matchAll(literalPattern)) {
-			const raw = match[0];
-			if (raw.startsWith('"')) {
-				items.push(JSON.parse(raw));
-			} else {
-				items.push(raw.slice(1, -1));
+		for (const blockMatch of content.matchAll(blockPattern)) {
+			const inner = blockMatch[1];
+			if (!inner) {
+				continue;
+			}
+
+			for (const match of inner.matchAll(literalPattern)) {
+				const raw = match[0];
+				if (raw.startsWith('"')) {
+					items.push(JSON.parse(raw));
+				} else {
+					items.push(raw.slice(1, -1));
+				}
 			}
 		}
 
