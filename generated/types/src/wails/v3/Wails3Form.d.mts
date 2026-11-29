@@ -56,7 +56,8 @@ declare const Wails3Form_base: (new (...args: any[]) => HTMLFormElement & {
  * passing form input fields as a JSON object string.
  * - applies to `form[is="form-wails"]`;
  * > - this class automatically bind the element with `Wails3OnSubmit` to it's `onsubmit`;
- * - `[data-wails3]` value to target go wails ipc name;
+ * - `form[data-wails3]` value to target go wails ipc name;
+ * - `form input[data-type]` to correctly convert the stardard string type of input;
  * > - it will call `wails3 Binded Service` to your form inputs as `arg0`;
  * @example
  * import { Wails3Form } from 'vivth/browser';

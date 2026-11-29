@@ -188,7 +188,6 @@ npm i vivth
 - [node.UniqueFSTempName](#uniquefstempname)
 - [node.VivthyNeinth](#vivthyneinth)
 - [neutral.AnyButUndefined](#anybutundefined)
-- [neutral.ArrayToKeys](#arraytokeys)
 - [neutral.AssemblyScriptExportsType](#assemblyscriptexportstype)
 - [neutral.AssemblyScriptLoaderInstantiate](#assemblyscriptloaderinstantiate)
 - [neutral.AutoDocASOptions](#autodocasoptions)
@@ -6523,33 +6522,6 @@ const esWatcherInstance = this.registerObjectWithAutoCleanup(
 
 ---
 
-<h2 id="arraytokeys">neutral.ArrayToKeys</h2>
-
-- jsdoc types:
-
-````js
-/**
- * @description
- * - extract unique string from ArrayString[];
- * - Takes an array/tuple type and returns a unique UNION of its elements.
- * ```ts
- * const a = ['hi', 'there'] as const;
- * const check = (aa:ArrayToKeys<typeof a>) => {};
- * ```
- * ```js
- * const a = /** @type {const} *[]/ (['hi', 'there']);
- * /** @param {ArrayToKeys<typeof a>} aa *[]/
- * const check = (aa) => {};
- * ```
- * @template {readonly unknown[]} T
- * @typedef {import('../../../src/typehints/ArrayToKeys.mts').ArrayToKeys<T>} ArrayToKeys
- */
-````
-
-*) <sub>[go to list of exported API and typehelpers](#list-of-exported-api-and-typehelpers)</sub>
-
----
-
 <h2 id="assemblyscriptexportstype">neutral.AssemblyScriptExportsType</h2>
 
 - jsdoc types:
@@ -7120,7 +7092,8 @@ passing form input fields as a JSON object string.
 
 > - this class automatically bind the element with `Wails3OnSubmit` to it's `onsubmit`;
 
-- `[data-wails3]` value to target go wails ipc name;
+- `form[data-wails3]` value to target go wails ipc name;
+- `form input[data-type]` to correctly convert the stardard string type of input;
 
 > - it will call `wails3 Binded Service` to your form inputs as `arg0`;
 
@@ -7237,7 +7210,8 @@ Wails3Listener.prepare();
 
 > - value: `${package}.{Struct}.{Method}`;
 
-- `form[input][name]` value will be used as named `arg0` struct on setter ipc;
+- `form input[data-type]` value converts string form values into JS types before IPC send;
+- `form input[name]` value will be used as named `arg0` struct on setter ipc;
 - you can generate setter ipc by add comment before function `// FORM`, which then `Wails3Dev` generate callable ipc on `main_services.go`;
 
 > - funtion need to return `*EmitterInstance` which to notify your getter declared via `Wails3Listener`;
@@ -7246,25 +7220,14 @@ Wails3Listener.prepare();
 >
 > > - you might also prepare it with `??servicePrepare`;
 
+- `[name]` should be unique for the `form`;
+
 ```js
 /**
  * @this {HTMLFormElement}
- * - you need to call it via `Wails3OnSubmit.call(yourFormElement, submitEvent)` to bind `yourFormElement` to `this`;
- * > - optionally your prefered framework might have more direct/efficient way to bind the element;
  * @param {SubmitEvent} e
  * @returns {Promise<void>}
  */
-```
-
-- <i>example</i>:
-
-```js
-import { Wails3OnSubmit } from "vivth/neutral";
-const myElement = document.querySelector("#myForm");
-const submitHandler = Wails3OnSubmit.bind(myElement);
-myElement.addEventListener("submit", submitHandler);
-// on element no longer exist
-myElement.removeEventListener("submit", submitHandler);
 ```
 
 *) <sub>[go to list of exported API and typehelpers](#list-of-exported-api-and-typehelpers)</sub>
