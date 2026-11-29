@@ -239,7 +239,7 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 			if (!str) {
 				continue;
 			}
-			const varName = toValidJsConstName(str);
+			const varName = toValidJsConstName(str.replace(/^[\s\S]*?\./, ''));
 			base.push(`/**
  * @description
  * - use this as \`form[data-wails3]\`value combined with \`Wails3OnSubmit\` form[onsubmit] value;
