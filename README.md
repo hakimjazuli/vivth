@@ -7056,6 +7056,12 @@ helper method with pre templated way of:
 - provide standard internal `backend/UtilsGetterSetter.go` for thread-safe, multiple readers/writters;
 - provide getter setter pattern `backend/Emitter.go` for return template;
 
+```js
+/**
+ * @implements {VivthCleanup}
+ */
+```
+
 #### reference: `Wails3Dev`
 
 - call to generate Wails3Listener instance for \`${varName}\`;
@@ -7069,6 +7075,10 @@ helper method with pre templated way of:
  * @returns { Wails3Listener }
  */
 ```
+
+#### reference: `Wails3Dev`
+
+- use this as \`form[data-wails3]\`value combined with \`Wails3OnSubmit\` form[onsubmit] value;
 
 #### reference: `new Wails3Dev`
 
@@ -7148,6 +7158,9 @@ Wails3Form.prepare();
 
 - getter helper;
 - `Wails3Dev` will generate `main_services.go`;
+- you can also use generated `NewWails3ListenerFor_*`;
+
+> - can be generated if matched with go file matched with this regexp `/EmitterStatic\.New\(\s*\[\s*\]string\s*\{([\s\S]*?)\}\s*\)/g;`;
 
 ```js
 /**

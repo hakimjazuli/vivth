@@ -14,6 +14,8 @@ import { TryAsync } from '../../function/TryAsync.mjs';
  * @description
  * - getter helper;
  * - `Wails3Dev` will generate `main_services.go`;
+ * - you can also use generated `NewWails3ListenerFor_*`;
+ * > - can be generated if matched with go file matched with this regexp `/EmitterStatic\.New\(\s*\[\s*\]string\s*\{([\s\S]*?)\}\s*\)/g;`;
  * @implements {VivthCleanup}
  */
 export class Wails3Listener {

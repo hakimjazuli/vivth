@@ -48,7 +48,7 @@ export async function Wails3OnSubmit(e) {
 	const formData = new FormData(this);
 	const payload = Object.fromEntries(formData.entries());
 	const [, errorCalling] = await TryAsync(async () => {
-		await $Call.ByName(`${wails3Ref}`, payload);
+		await $Call.ByName(wails3Ref, payload);
 	});
 	if (!errorCalling) {
 		return;

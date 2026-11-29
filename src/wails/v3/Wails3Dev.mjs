@@ -26,6 +26,10 @@ import { Effect } from '../../class/Effect.mjs';
 import { toValidJsConstName } from '../wails3BindingsGeneratorHelper.mjs';
 
 /**
+ * @typedef {import('../../typehints/VivthCleanup.mjs').VivthCleanup} VivthCleanup
+ */
+
+/**
  * @description
  * suited for wails3 project with stateless backend getter setter pattern using `sqlite3`;
  * this class assume `Paths` and `SafeExit` to be instantiated;
@@ -51,8 +55,18 @@ import { toValidJsConstName } from '../wails3BindingsGeneratorHelper.mjs';
  * > - you should require `modernc.org/sqlite` by running `go get modernc.org/sqlite`;
  * - provide standard internal `backend/UtilsGetterSetter.go` for thread-safe, multiple readers/writters;
  * - provide getter setter pattern `backend/Emitter.go` for return template;
+ * @implements {VivthCleanup}
  */
 export class Wails3Dev {
+	vivthCleanup = async () => {
+		await Promise.all([
+			Wails3Dev.#Wails3ListenersSignalBindings.vivthCleanup(),
+			Wails3Dev.#Wails3ListenersEffectBindings.vivthCleanup(),
+			Wails3Dev.#Wails3FormsSignalBindings.vivthCleanup(),
+			Wails3Dev.#Wails3FormsEffectBindings.vivthCleanup(),
+			Wails3Dev.#watcher?.vivthCleanup(),
+		]);
+	};
 	/**
 	 * @type {Wails3Dev | undefined}
 	 */
@@ -115,16 +129,15 @@ export class Wails3Dev {
 
 		return items;
 	};
-	static #Wails3ListenersBindings = LazyFactory(
-		/**
-		 * @returns {Signal<Map<string, Set<string>>>}
-		 */ () => new Signal(new Map()),
-	);
+	/**
+	 * @type {Signal<Map<string, Set<string>>>}
+	 */
+	static #Wails3ListenersSignalBindings = LazyFactory(() => new Signal(new Map()));
 	/**
 	 * @param {Set<string>} trueBindings
 	 * @returns {string}
 	 */
-	static #CreateVivthWails3BindingsString = (trueBindings) => {
+	static #CreateVivthWails3ListenerBindingsString = (trueBindings) => {
 		/**
 		 * @type {string[]}
 		 */
@@ -150,23 +163,108 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 		}
 		return `${base.join('\n')}\n`;
 	};
-	static #Wails3ListenersBindingsEffect = LazyFactory(
+	static #Wails3ListenersEffectBindings = LazyFactory(
 		() =>
 			new Effect(async ({ subscribe, isLastCalled }) => {
 				await Timeout(Wails3Dev.#delay);
 				if (!(await isLastCalled())) {
 					throw 'not the last call';
 				}
-				const core = subscribe(Wails3Dev.#Wails3ListenersBindings).value;
+				const core = subscribe(Wails3Dev.#Wails3ListenersSignalBindings).value;
 				const trueBindings = new Set();
 				ForOfSync(core, ([, setOfString]) => {
 					ForOfSync(setOfString, (string) => {
 						trueBindings.add(string);
 					});
 				});
-				const stringBindings = Wails3Dev.#CreateVivthWails3BindingsString(trueBindings);
+				const stringBindings = Wails3Dev.#CreateVivthWails3ListenerBindingsString(trueBindings);
 				await FileSafe.write(
 					Paths.diskAbsolute('/frontend/vivth/wails/listenerEvents.mjs'),
+					stringBindings,
+					{
+						encoding: Preferrence.encoding,
+					},
+				);
+			}),
+	);
+	/**
+	 * Normalizes a Go receiver type string (e.g. `*myService` -> `MyService`).
+	 * @param {string} rawCapture1
+	 * @returns {string}
+	 */
+	static #normalizeCapturedServiceName(rawCapture1) {
+		const withoutPointer = rawCapture1.trim().replace(/^\*+\s*/, '');
+		if (!withoutPointer) {
+			return '';
+		}
+		return withoutPointer.charAt(0).toUpperCase() + withoutPointer.slice(1);
+	}
+	/**
+	 * @param {string} filePath
+	 * @param {string} content
+	 * @returns {string[]}
+	 */
+	static #extractFormStrings = (filePath, content) => {
+		const packageName = Wails3Dev.#getPackageFromContent(filePath);
+		const pattern = /\/\/\s*FORM\n[\s\S]*?func\s+\(thisService\s+([\s\S]*?)\)\s+([\w]+)\(/g;
+		const results = [];
+
+		for (const match of content.matchAll(pattern)) {
+			const match1 = match[1];
+			if (!match1) {
+				continue;
+			}
+			const capture1 = Wails3Dev.#normalizeCapturedServiceName(match1);
+			const capture2 = match[2];
+			results.push(`${packageName}.${capture1}.${capture2}`);
+		}
+		return results;
+	};
+	/**
+	 * @type {Signal<Map<string, Set<string>>>}
+	 */
+	static #Wails3FormsSignalBindings = LazyFactory(() => new Signal(new Map()));
+	/**
+	 * @param {Set<string>} trueBindings
+	 * @returns {string}
+	 */
+	static #CreateVivthWails3FormsBindingsString = (trueBindings) => {
+		/**
+		 * @type {string[]}
+		 */
+		const base = ['// @ts-check'];
+		const ascArr = Array.from(trueBindings).sort((a, b) => a.localeCompare(b));
+		for (let i = 0; i < ascArr.length; i++) {
+			const str = ascArr[i];
+			if (!str) {
+				continue;
+			}
+			const varName = toValidJsConstName(str);
+			base.push(`/**
+ * @description
+ * - use this as \`form[data-wails3]\`value combined with \`Wails3OnSubmit\` form[onsubmit] value;
+ */
+export const FormDataWails3ValueFor_${varName} = '${str}';`);
+		}
+		return `${base.join('\n')}\n`;
+	};
+	static #Wails3FormsEffectBindings = LazyFactory(
+		() =>
+			new Effect(async ({ subscribe, isLastCalled }) => {
+				await Timeout(Wails3Dev.#delay);
+				if (!(await isLastCalled())) {
+					throw 'not the last call';
+				}
+				const core = subscribe(Wails3Dev.#Wails3FormsSignalBindings).value;
+				const trueBindings = new Set();
+				ForOfSync(core, ([, setOfString]) => {
+					ForOfSync(setOfString, (string) => {
+						trueBindings.add(string);
+					});
+				});
+				const stringBindings = Wails3Dev.#CreateVivthWails3FormsBindingsString(trueBindings);
+				await FileSafe.write(
+					Paths.diskAbsolute('/frontend/vivth/wails/formDataWails3Names.mjs'),
 					stringBindings,
 					{
 						encoding: Preferrence.encoding,
@@ -179,32 +277,50 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 	 * @param {'add'|'delete'} eventName
 	 * @returns {Promise<void>}
 	 */
-	static #goRegisterVivthWails3Emitters = async (filePath, eventName) => {
+	static #goAnalyzeAndHandlesVivthBindings = async (filePath, eventName) => {
 		const [content, errorRead] = await TryAsync(async () => {
 			return readFile(filePath, { encoding: Preferrence.encoding });
 		});
 
+		Wails3Dev.#Wails3ListenersEffectBindings.options;
+		Wails3Dev.#Wails3FormsEffectBindings.options;
 		if (errorRead) {
-			Wails3Dev.#Wails3ListenersBindings.value.delete(filePath);
+			Wails3Dev.#Wails3ListenersSignalBindings.value.delete(filePath);
+			Wails3Dev.#Wails3FormsSignalBindings.value.delete(filePath);
 		} else {
 			const emitterEvents = Wails3Dev.#extractEmitterStrings(content);
 			if (emitterEvents.length === 0) {
-				return;
+				Wails3Dev.#Wails3ListenersSignalBindings.value.delete(filePath);
+			} else {
+				// accessing 1 of the property to trigger lazy factory generator
+				switch (eventName) {
+					case 'add':
+						Wails3Dev.#Wails3ListenersSignalBindings.value.set(filePath, new Set(emitterEvents));
+						break;
+					case 'delete':
+						Wails3Dev.#Wails3ListenersSignalBindings.value.delete(filePath);
+						break;
+				}
 			}
-			// accessing 1 of the property to trigger lazy factory generator
-			Wails3Dev.#Wails3ListenersBindingsEffect.options;
-			switch (eventName) {
-				case 'add':
-					Wails3Dev.#Wails3ListenersBindings.value.set(filePath, new Set(emitterEvents));
-					break;
-				case 'delete':
-					Wails3Dev.#Wails3ListenersBindings.value.delete(filePath);
-					break;
+			const formStrings = Wails3Dev.#extractFormStrings(filePath, content);
+			if (formStrings.length === 0) {
+				Wails3Dev.#Wails3FormsSignalBindings.value.delete(filePath);
+			} else {
+				// accessing 1 of the property to trigger lazy factory generator
+				switch (eventName) {
+					case 'add':
+						Wails3Dev.#Wails3FormsSignalBindings.value.set(filePath, new Set(formStrings));
+						break;
+					case 'delete':
+						Wails3Dev.#Wails3FormsSignalBindings.value.delete(filePath);
+						break;
+				}
 			}
-			Wails3Dev.#Wails3ListenersBindings.subscribers.notify();
-			if (errorRead) {
-				throw errorRead;
-			}
+		}
+		Wails3Dev.#Wails3ListenersSignalBindings.subscribers.notify();
+		Wails3Dev.#Wails3FormsSignalBindings.subscribers.notify();
+		if (errorRead) {
+			throw errorRead;
 		}
 	};
 	/**
@@ -347,7 +463,7 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 						needsCorrection = true;
 						// Prepend the required warning comment right after // FORM
 						const warningComment = `// only one argument is allowed, and it's type must ends with Struct\n`;
-						return `${setterComment}${warningComment}func (thisClass *${baseNameUpperLead}) ${funcName}(${correctedArgs}) ${correctedReturn} ${body}`;
+						return `${setterComment}${warningComment}func (thisService *${baseNameUpperLead}) ${funcName}(${correctedArgs}) ${correctedReturn} ${body}`;
 					}
 
 					return match;
@@ -372,6 +488,14 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 	 */
 	static #delay = 182;
 	/**
+	 * @type {string}
+	 */
+	static #projectName = '';
+	/**
+	 * @type { FSDirArchWatcher<any> | undefined }
+	 */
+	static #watcher;
+	/**
 	 * @description
 	 * - this is a singleton constructor;
 	 * - dev script to watch multiple directories on your `projectRoot` for auto format and auto generate things;
@@ -391,10 +515,13 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 		if (Wails3Dev.#instance) {
 			return Wails3Dev.#instance;
 		}
-		const projectName = wailsUtils.getProjectName();
+		Wails3Dev.#projectName = wailsUtils.getProjectName();
 		Wails3Dev.#delay = minDelay + Wails3Dev.#delay;
-		if (!wailsUtils.checkGoProjectName(projectName)) {
-			throw { problem: 'projectName, must supports go project name standard', projectName };
+		if (!wailsUtils.checkGoProjectName(Wails3Dev.#projectName)) {
+			throw {
+				problem: 'projectName, must supports go project name standard',
+				projectName: Wails3Dev.#projectName,
+			};
 		}
 		wailsUtils.jsonPrepare(
 			[wailsProjectHelperSnippet, wailsProjectHelperSnippetService],
@@ -407,7 +534,7 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 		]);
 		wailsUtils.writeFileContent(wailsFileContentsConnection, ['backend', 'Connection.go']);
 		wailsUtils.writeFileContent(wailsProjectHelperEmitter, ['backend', 'Emitter.go']);
-		new FSDirArchWatcher(
+		Wails3Dev.#watcher = new FSDirArchWatcher(
 			[
 				/** */
 				Paths.diskAbsolute('/backend/'),
@@ -417,16 +544,16 @@ export const NewWails3ListenerFor_${varName} = (handler) => new Wails3Listener('
 				debounce: Wails3Dev.#delay,
 				each: async (ev, path, stats) => {
 					if (!stats || !stats.isFile()) {
-						await Wails3Dev.#goRegisterVivthWails3Emitters(path, 'delete');
+						await Wails3Dev.#goAnalyzeAndHandlesVivthBindings(path, 'delete');
 						throw '';
 					}
 					switch (ev) {
 						case 'add':
 						case 'change':
-							await Wails3Dev.#goRegisterVivthWails3Emitters(path, 'add');
+							await Wails3Dev.#goAnalyzeAndHandlesVivthBindings(path, 'add');
 							break;
 						default:
-							await Wails3Dev.#goRegisterVivthWails3Emitters(path, 'delete');
+							await Wails3Dev.#goAnalyzeAndHandlesVivthBindings(path, 'delete');
 							throw '';
 					}
 					switch (extname(path)) {

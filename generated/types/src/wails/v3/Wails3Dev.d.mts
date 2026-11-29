@@ -1,3 +1,7 @@
+export type VivthCleanup = import('../../typehints/VivthCleanup.mjs').VivthCleanup;
+/**
+ * @typedef {import('../../typehints/VivthCleanup.mjs').VivthCleanup} VivthCleanup
+ */
 /**
  * @description
  * suited for wails3 project with stateless backend getter setter pattern using `sqlite3`;
@@ -24,9 +28,11 @@
  * > - you should require `modernc.org/sqlite` by running `go get modernc.org/sqlite`;
  * - provide standard internal `backend/UtilsGetterSetter.go` for thread-safe, multiple readers/writters;
  * - provide getter setter pattern `backend/Emitter.go` for return template;
+ * @implements {VivthCleanup}
  */
-export declare class Wails3Dev {
+export declare class Wails3Dev implements VivthCleanup {
     #private;
+    vivthCleanup: () => Promise<void>;
     /**
      * @description
      * - this is a singleton constructor;
