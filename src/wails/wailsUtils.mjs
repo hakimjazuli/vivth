@@ -123,7 +123,7 @@ func ${functionName}(connection *sql.DB${!!trueInput ? `, input *${functionName}
 	appGet := application.Get()
 	if connection == nil {
 		err := fmt.Errorf("database connection is nil")
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func ${functionName}(connection *sql.DB${!!trueInput ? `, input *${functionName}
 	tx, err := connection.BeginTx(context.Background(), nil)
 	if err != nil {
 		err = fmt.Errorf("${functionName}: failed to begin transaction: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func ${functionName}(connection *sql.DB${!!trueInput ? `, input *${functionName}
 	stmt, err := tx.PrepareContext(context.Background(), query)
 	if err != nil {
 		err = fmt.Errorf("${functionName}: failed to prepare statement: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
@@ -155,7 +155,7 @@ ${
 	)
 	if err != nil {
 		err = fmt.Errorf("${functionName}: query execution failed: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
@@ -167,7 +167,7 @@ ${
 		item := &${functionName}OutputStruct{}
 		if err := rows.Scan(${scanTargets}); err != nil {
 			err = fmt.Errorf("${functionName}: failed to scan row: %w", err)
-			${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+			${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 			fmt.Println(err)
 			return nil, err
 		}
@@ -176,14 +176,14 @@ ${
 
 	if err := rows.Err(); err != nil {
 		err = fmt.Errorf("${functionName}: row iteration error: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
 
 	if err := tx.Commit(); err != nil {
 		err = fmt.Errorf("${functionName}: transaction commit failed: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
@@ -195,14 +195,14 @@ ${
 	)
 	if err != nil {
 		err = fmt.Errorf("${functionName}: statement execution failed: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
 
 	if err := tx.Commit(); err != nil {
 		err = fmt.Errorf("${functionName}: transaction commit failed: %w", err)
-		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err')}
+		${wailsUtils.#emitter(wailsProjectHelperDBLogName, 'err.Error()')}
 		fmt.Println(err)
 		return nil, err
 	}
