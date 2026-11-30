@@ -206,7 +206,7 @@ ${
 		fmt.Println(err)
 		return nil, err
 	}
-	${wailsUtils.#emitter(wailsProjectHelperDBUpdatedName, 'nil')}
+	${wailsUtils.#emitter(wailsProjectHelperDBUpdatedName, '"database is updated"')}
 	${wailsUtils.#emitter(
 		wailsProjectHelperDBLogName,
 		/** is a string therefore is quoted */
